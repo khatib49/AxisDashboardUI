@@ -327,3 +327,31 @@ export default {
   deleteTender,
   errorMessage,
 };
+
+// ───────────── Business-day receipt (04:00 → 04:00 Beirut) ─────────────
+export type DayReceiptCashierDto = { cashier: string; count: number; sales: number; cash: number };
+export type DayReceiptDto = {
+  businessDate: string; // yyyy-MM-dd the day starts on
+  fromUtc: string;
+  toUtc: string;
+  generatedOn: string;
+  isComplete: boolean;
+  branchName: string | null;
+  transactionCount: number; salesTotal: number;
+  gamingCount: number; gamingTotal: number;
+  itemsCount: number; itemsTotal: number;
+  walletPaid: number; paidOnline: number; cashSales: number;
+  payInCount: number; payInTotal: number;
+  payOutCount: number; payOutTotal: number;
+  expectedCash: number;
+  tendersByCurrency: ShiftCurrencyTotalDto[];
+  byCashier: DayReceiptCashierDto[];
+  voidsApproved: number; voidsApprovedAmount: number;
+  refundsApproved: number; refundsApprovedAmount: number;
+};
+
+/** date omitted = the business day running now (before 04:00 Beirut that's yesterday). */
+export async function getDayReceipt(date?: string): Promise<DayReceiptDto> {
+  const res = await api.get<DayReceiptDto>("/till/shifts/day-receipt", { params: date ? { date } : undefined });
+  return res.data;
+}

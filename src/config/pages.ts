@@ -149,6 +149,7 @@ export const PAGES: PageDef[] = [
   { key: "floor-reservations", label: "Reservations", group: "Venue", path: "/floor/reservations", legacyRoles: TILL },
   { key: "waiter", label: "Waiter", group: "Till", path: "/waiter", legacyRoles: TILL },
   { key: "till-shift", label: "My Shift", group: "Till", path: "/till/shift", legacyRoles: TILL },
+  { key: "till-day-receipt", label: "Day Receipt (4am–4am)", group: "Till", path: "/till/day-receipt", legacyRoles: TILL },
   { key: "till-void-requests", label: "Void / Refund Requests", group: "Till", path: "/till/void-requests", legacyRoles: TILL },
   { key: "till-tenders", label: "Tenders (multi-currency)", group: "Till", path: "/till/tenders", legacyRoles: TILL },
   { key: "till-shifts-admin", label: "Cashier Shifts & Z Reports", group: "Transactions", path: "/admin/till/shifts", legacyRoles: [] },

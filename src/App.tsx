@@ -124,6 +124,7 @@ import ScheduledReports from "./pages/Bi/ScheduledReports";
 import OwnerView from "./pages/Bi/OwnerView";
 import OfflineStatus from "./pages/Offline/OfflineStatus";
 import ShiftPanel from "./pages/Till/ShiftPanel";
+import DayReceipt from "./pages/Till/DayReceipt";
 import ShiftsAdmin from "./pages/Till/ShiftsAdmin";
 import VoidRequests from "./pages/Till/VoidRequests";
 import VoidReasons from "./pages/Till/VoidReasons";
@@ -447,6 +448,7 @@ export default function App() {
               <Route path="/cashier/floor" element={<PageRoute page="floor-view"><FloorView /></PageRoute>} />
               <Route path="/floor/reservations" element={<PageRoute page="floor-reservations"><Reservations /></PageRoute>} />
               <Route path="/till/shift" element={<PageRoute page="till-shift"><ShiftPanel /></PageRoute>} />
+              <Route path="/till/day-receipt" element={<PageRoute page="till-day-receipt"><DayReceipt /></PageRoute>} />
               <Route path="/till/void-requests" element={<PageRoute page="till-void-requests"><VoidRequests /></PageRoute>} />
               <Route path="/till/tenders" element={<PageRoute page="till-tenders"><Tenders /></PageRoute>} />
               <Route path="/admin/till/shifts" element={<PageRoute page="till-shifts-admin"><ShiftsAdmin /></PageRoute>} />
