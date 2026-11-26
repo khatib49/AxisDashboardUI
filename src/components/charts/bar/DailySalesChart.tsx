@@ -4,8 +4,9 @@
 // The stack's height is the day's total (GrandTotal = items + games + events;
 // F&B = items − TCG share), so no separate "total" bar is needed.
 //
-// Data and date logic are unchanged from the previous version: same presets
-// (UTC whole days), same custom range, same category filter, same CSV export.
+// Days are business days: 04:00 → 04:00 Beirut (API businessDays mode), so
+// "Today" matches the cashier's Day Receipt. Same presets, custom range,
+// category filter and CSV export as before.
 // Only the presentation changed: KPI strip, stream legend with totals,
 // average line, and a stacked chart that stays readable over 30+ days.
 //
@@ -19,13 +20,12 @@ import { Button, DatePicker, Empty, Segmented, Select, Skeleton, Tooltip } from 
 import { DownloadOutlined, FilterOutlined, TrophyOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { getDailySales, DailySalesData } from "../../../services/transactionService";
+import { addDays, currentBusinessDate } from "../../../utils/venueTime";
 import { getCategories, CategoryDto } from "../../../services/categoryService";
 import { useTheme } from "../../../context/ThemeContext";
 
 type DateFilter = "today" | "yesterday" | "3days" | "2weeks" | "month" | "custom";
 type CategoryType = "all" | "item" | "game";
-
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const compact = (n: number) => {
@@ -67,8 +67,8 @@ export default function DailySalesChart({ categoryType = "all" }: DailySalesChar
   const [error, setError] = useState<string | null>(null);
   const [dateFilter, setDateFilter] = useState<DateFilter>("month");
   // Custom range (yyyy-mm-dd) — applied when dateFilter === 'custom'.
-  const [customFrom, setCustomFrom] = useState<string>(() => ymd(new Date(Date.now() - 6 * 86400000)));
-  const [customTo, setCustomTo] = useState<string>(() => ymd(new Date()));
+  const [customFrom, setCustomFrom] = useState<string>(() => addDays(currentBusinessDate(), -6));
+  const [customTo, setCustomTo] = useState<string>(() => currentBusinessDate());
 
   // Categories for the filter (none for game-only charts).
   useEffect(() => {
@@ -81,51 +81,48 @@ export default function DailySalesChart({ categoryType = "all" }: DailySalesChar
     return () => { mounted = false; };
   }, [categoryType]);
 
-  // Load — same date-range rules as before (UTC whole days).
+  // Load — business days (04:00 → 04:00 Beirut).
   useEffect(() => {
     let mounted = true;
     setLoading(true);
     setError(null);
 
-    const now = new Date();
-    let from: Date;
-    let to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
+    // Business days: each day runs 04:00 → 04:00 Beirut, so "Today" before
+    // 04:00 is still last night, and sales after midnight stay on their evening.
+    const today = currentBusinessDate();
+    let from: string;
+    let to = today;
 
     switch (dateFilter) {
       case "today":
-        from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+        from = today;
         break;
-      case "yesterday": {
-        const y = new Date(now);
-        y.setDate(y.getDate() - 1);
-        from = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate(), 0, 0, 0, 0));
-        to = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate(), 23, 59, 59, 999));
+      case "yesterday":
+        from = to = addDays(today, -1);
         break;
-      }
       case "3days":
-        from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 3, 0, 0, 0, 0));
+        from = addDays(today, -3);
         break;
       case "2weeks":
-        from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 14, 0, 0, 0, 0));
+        from = addDays(today, -14);
         break;
       case "custom": {
-        const [fy, fm, fd] = customFrom.split("-").map(Number);
-        const [ty, tm, td] = customTo.split("-").map(Number);
-        if (!fy || !ty) { setLoading(false); return; }
-        from = new Date(Date.UTC(fy, fm - 1, fd, 0, 0, 0, 0));
-        to = new Date(Date.UTC(ty, tm - 1, td, 23, 59, 59, 999));
+        if (!customFrom || !customTo) { setLoading(false); return; }
+        from = customFrom;
+        to = customTo;
         if (to < from) { setLoading(false); setError('"From" must be before "To".'); return; }
         break;
       }
       case "month":
       default:
-        from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 30, 0, 0, 0, 0));
+        from = addDays(today, -30);
         break;
     }
 
     getDailySales({
-      from: from.toISOString(),
-      to: to.toISOString(),
+      from,
+      to,
+      businessDays: true,
       categoryIds: selectedCategories.length > 0 ? selectedCategories.join(",") : undefined,
     })
       .then((data) => { if (mounted) setSalesData(data || []); })

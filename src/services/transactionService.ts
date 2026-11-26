@@ -290,6 +290,8 @@ export type DailySalesQuery = {
     from?: string;
     to?: string;
     categoryIds?: string;
+    /** true: from/to are business dates (yyyy-MM-dd), each day 04:00 → 04:00 Beirut. */
+    businessDays?: boolean;
 };
 
 export type DailySalesData = {
@@ -634,6 +636,7 @@ export async function getDailySales(query: DailySalesQuery = {}) {
     if (query.from) params.from = query.from;
     if (query.to) params.to = query.to;
     if (query.categoryIds) params.categoryIds = query.categoryIds;
+    if (query.businessDays) params.businessDays = true;
 
     const res = await get<DailySalesData[]>("/TransactionsReports/daily-sales", {
         params,

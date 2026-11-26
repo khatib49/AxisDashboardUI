@@ -33,3 +33,25 @@ export function installVenueTimeZone(timeZone: string = VENUE_TIME_ZONE): void {
     };
   }
 }
+
+// ── Business day ─────────────────────────────────────────────────────────
+// The lounge's day runs 04:00 → 04:00 Beirut, so a sale at 01:30 belongs to
+// the evening before. Matches the API's businessDays mode and Day Receipt.
+
+export const BUSINESS_DAY_START_HOUR = 4;
+
+/** "yyyy-MM-dd" business date running at `now` (before 04:00 Beirut = yesterday). */
+export function currentBusinessDate(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: VENUE_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const ymd = `${parts.find((p) => p.type === "year")?.value}-${parts.find((p) => p.type === "month")?.value}-${parts.find((p) => p.type === "day")?.value}`;
+  return get("hour") < BUSINESS_DAY_START_HOUR ? addDays(ymd, -1) : ymd;
+}
+
+/** Adds days to a "yyyy-MM-dd" date. */
+export function addDays(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
