@@ -1,4 +1,4 @@
-import { get, post, put, del } from "./api";
+import api, { get, post, put, del } from "./api";
 
 export type ExpenseCreateDto = {
   categoryId: number;
@@ -163,4 +163,67 @@ export type BackfillResult = {
 // or whether the category had no expenses at all.
 export async function rebuildExpenseCategory(id: number): Promise<BackfillResult> {
   return await post<BackfillResult>(`/expensecategory/${id}/rebuild`, {});
+}
+// ── Import from Excel ────────────────────────────────────────────────
+
+export type ExpenseImportStatus = "ready" | "duplicate" | "error" | "imported" | "skipped";
+
+export type ExpenseImportRow = {
+  rowNumber: number;
+  fromDate?: string | null;
+  toDate?: string | null;
+  categoryId?: number | null;
+  categoryName?: string | null;
+  amount?: number | null;
+  paymentMethod?: string | null;
+  comment?: string | null;
+  status: ExpenseImportStatus;
+  errors: string[];
+  warnings: string[];
+  expenseId?: number | null;
+};
+
+export type ExpenseImportResult = {
+  committed: boolean;
+  totalRows: number;
+  readyRows: number;
+  errorRows: number;
+  duplicateRows: number;
+  importedCount: number;
+  readyAmount: number;
+  message?: string | null;
+  rows: ExpenseImportRow[];
+};
+
+// Large files take a while (each entry books its journal entries), so these
+// calls get far more than the default 20s.
+const IMPORT_TIMEOUT = 10 * 60 * 1000;
+
+export async function downloadExpenseImportTemplate(): Promise<Blob> {
+  return (await api.get<Blob>("/expense/import/template", { responseType: "blob" })).data;
+}
+
+function importForm(file: File, extra?: Record<string, string>) {
+  const form = new FormData();
+  form.append("file", file);
+  Object.entries(extra ?? {}).forEach(([k, v]) => form.append(k, v));
+  return form;
+}
+
+/** Reads and checks the file. Saves nothing. */
+export async function previewExpenseImport(file: File): Promise<ExpenseImportResult> {
+  const res = await api.post<ExpenseImportResult>("/expense/import/preview", importForm(file), {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: IMPORT_TIMEOUT,
+  });
+  return res.data;
+}
+
+/** Imports every row, or none if any row has an error. */
+export async function commitExpenseImport(file: File, skipDuplicates: boolean): Promise<ExpenseImportResult> {
+  const res = await api.post<ExpenseImportResult>("/expense/import", importForm(file, { skipDuplicates: String(skipDuplicates) }), {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: IMPORT_TIMEOUT,
+  });
+  return res.data;
 }

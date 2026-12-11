@@ -30,6 +30,7 @@ import type { ColumnsType } from "antd/es/table";
 import {
   DeleteOutlined,
   EditOutlined,
+  FileExcelOutlined,
   FileTextOutlined,
   FilterOutlined,
   MoreOutlined,
@@ -52,6 +53,7 @@ import {
 } from "../../services/expenseService";
 import { PageHeader, Panel, Pill, StatTile } from "../../components/ui/PageKit";
 import { KIND_META, makeKindLookup, money, moneyCompact, parseDay } from "../../components/Accounting/entries/categoryKind";
+import ImportEntriesModal from "../../components/Accounting/entries/ImportEntriesModal";
 
 const { RangePicker } = DatePicker;
 
@@ -111,6 +113,7 @@ export default function Expenses() {
 
   // Form
   const [formOpen, setFormOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<ExpenseDto | null>(null);
   const [formInit, setFormInit] = useState<Partial<EntryForm>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -376,6 +379,7 @@ export default function Expenses() {
             <Tooltip title="Refresh">
               <Button icon={<ReloadOutlined />} onClick={reload} loading={loading} aria-label="Refresh" />
             </Tooltip>
+            <Button icon={<FileExcelOutlined />} onClick={() => setImportOpen(true)}>Import Excel</Button>
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Add entry</Button>
           </>
         }
@@ -467,6 +471,12 @@ export default function Expenses() {
           />
         )}
       </Panel>
+
+      <ImportEntriesModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={() => { setPage(1); reload(); }}
+      />
 
       {/* Add / edit */}
       <Modal
